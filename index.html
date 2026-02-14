@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BoostPro SMM | Professional Panel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #050811; color: white; }
+        .glass { background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.05); }
+        .sidebar-link.active { background: #3b82f6; box-shadow: 0 0 15px rgba(59, 130, 246, 0.5); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+    <audio id="snd-unlock" src="https://assets.mixkit.co/active_storage/sfx/2521/2521-preview.mp3"></audio>
+    <audio id="snd-money" src="https://assets.mixkit.co/active_storage/sfx/2017/2017-preview.mp3"></audio>
+    <audio id="snd-click" src="https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3"></audio>
+
+    <div class="flex min-h-screen">
+        <aside class="w-64 glass m-4 rounded-[30px] hidden lg:flex flex-col p-6 sticky top-4 h-[95vh]">
+            <div class="mb-10 flex items-center gap-2 px-2">
+                <div class="p-2 bg-blue-600 rounded-xl shadow-lg shadow-blue-500/30"><i data-lucide="zap" class="w-5 h-5 text-white"></i></div>
+                <h1 class="text-xl font-bold tracking-tight">BOOSTPRO</h1>
+            </div>
+            
+            <nav class="space-y-2 flex-1">
+                <button onclick="showTab('dashboard')" class="nav-btn sidebar-link active w-full flex items-center space-x-3 p-3 rounded-xl transition"><i data-lucide="home" class="w-5 h-5"></i> <span>Dashboard</span></button>
+                <button onclick="showTab('add-funds')" class="nav-btn w-full flex items-center space-x-3 p-3 rounded-xl hover:bg-white/5 transition text-yellow-500"><i data-lucide="wallet" class="w-5 h-5"></i> <span>Add Cash</span></button>
+            </nav>
+
+            <div class="border-t border-white/5 pt-4 mt-4">
+                <button onclick="handleAdminLogin()" class="w-full flex items-center space-x-3 p-3 rounded-xl text-red-500 hover:bg-red-500/10 transition font-bold">
+                    <i data-lucide="shield-check" class="w-5 h-5"></i> <span>Admin Login</span>
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 p-4 lg:p-8">
+            
+            <section id="dashboard" class="tab-content active">
+                <div class="flex justify-between items-center mb-8 glass p-6 rounded-[25px] border-blue-500/20">
+                    <div>
+                        <p class="text-[10px] text-gray-400 uppercase tracking-widest mb-1">Total Balance</p>
+                        <h2 class="text-4xl font-bold text-green-400">₹<span id="userBal">500.00</span></h2>
+                    </div>
+                    <button onclick="showTab('add-funds')" class="bg-blue-600/10 text-blue-400 border border-blue-500/20 px-6 py-2 rounded-xl font-bold hover:bg-blue-600 hover:text-white transition">Deposit</button>
+                </div>
+
+                <div class="glass p-8 rounded-[30px] mb-8">
+                    <h3 class="text-lg font-bold mb-6 flex items-center gap-2 text-blue-400"><i data-lucide="shopping-cart"></i> New Order</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <select id="srv" onchange="calcPrice()" class="bg-slate-900 border border-white/10 p-4 rounded-xl outline-none focus:border-blue-500">
+                            <option value="50">YouTube Subscribers - ₹50/1k</option>
+                            <option value="25">YouTube Views - ₹25/1k</option>
+                        </select>
+                        <input type="text" id="link" placeholder="Video/Channel Link" class="bg-slate-900 border border-white/10 p-4 rounded-xl outline-none">
+                        <input type="number" id="qty" oninput="calcPrice()" placeholder="Quantity" class="bg-slate-900 border border-white/10 p-4 rounded-xl outline-none">
+                    </div>
+                    <div class="mt-8 flex justify-between items-center bg-blue-600/5 p-5 rounded-2xl border border-blue-500/20">
+                        <p class="font-bold">Charge: <span class="text-blue-400 text-xl">₹<span id="charge">0.00</span></span></p>
+                        <button onclick="placeOrder()" class="bg-blue-600 px-10 py-3 rounded-xl font-bold hover:shadow-lg hover:shadow-blue-500/20 transition">Order Now</button>
+                    </div>
+                </div>
+
+                <div class="glass rounded-[30px] overflow-hidden">
+                    <div class="p-6 border-b border-white/5 font-bold">Order History</div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-white/5 text-[10px] text-gray-400 uppercase tracking-widest">
+                                <tr><th class="p-4">Order ID</th><th class="p-4">Quantity</th><th class="p-4">Charge</th><th class="p-4">Status</th></tr>
+                            </thead>
+                            <tbody id="historyTable" class="text-sm">
+                                <tr id="empty-row"><td colspan="4" class="p-10 text-center text-gray-500">No orders placed.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="add-funds" class="tab-content">
+                <div class="max-w-md mx-auto glass p-10 rounded-[40px] text-center">
+                    <h2 class="text-2xl font-bold mb-8">Add Cash</h2>
+                    <div class="bg-white p-4 rounded-3xl w-48 mx-auto mb-8">
+                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=upi://pay?pa=admin@upi" class="mx-auto">
+                    </div>
+                    <p class="text-xs text-gray-400 mb-8 font-bold">UPI ID: boostpro@upi</p>
+                    <input type="number" id="depositAmt" placeholder="Enter Paid Amount" class="w-full bg-slate-900 border border-white/10 p-4 rounded-xl mb-4 outline-none focus:border-blue-500">
+                    <button onclick="userDeposit()" class="w-full bg-blue-600 py-4 rounded-xl font-bold transition hover:bg-blue-500">Verify & Add Money</button>
+                </div>
+            </section>
+
+            <section id="admin-panel" class="tab-content">
+                <div class="glass p-10 rounded-[40px] border-red-500/20">
+                    <button onclick="showTab('dashboard')" class="text-gray-400 hover:text-white mb-6 flex items-center gap-2">
+                        <i data-lucide="arrow-left"></i> Back to Dashboard
+                    </button>
+                    <h2 class="text-3xl font-bold text-red-500 mb-8 flex items-center gap-3">
+                        <i data-lucide="shield"></i> Admin Master Control
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div class="bg-white/5 p-8 rounded-[30px] border border-white/5">
+                            <h4 class="font-bold mb-4">Manual Balance Update</h4>
+                            <input type="number" id="admAmount" placeholder="Amount (₹)" class="w-full bg-black/40 border border-white/10 p-4 rounded-xl mb-4 outline-none focus:border-red-500">
+                            <button onclick="adminActionAdd()" class="w-full bg-red-600 py-4 rounded-xl font-bold hover:bg-red-500 transition">Force Add Cash</button>
+                        </div>
+                        <div class="bg-white/5 p-8 rounded-[30px] border border-white/5 flex flex-col justify-center text-center">
+                            <p class="text-gray-400 text-sm mb-2 uppercase tracking-widest">Total Revenue</p>
+                            <h3 class="text-5xl font-bold tracking-tighter">₹14,500</h3>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script>
+        lucide.createIcons();
+        let balance = 500.00;
+        let orders = 0;
+
+        function playSound(id) {
+            const s = document.getElementById('snd-' + id);
+            s.currentTime = 0;
+            s.play();
+        }
+
+        function showTab(id) {
+            playSound('click');
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active', 'sidebar-link'));
+            const activeNav = Array.from(document.querySelectorAll('.nav-btn')).find(b => b.innerText.toLowerCase().includes(id.split('-')[0]));
+            if(activeNav) activeNav.classList.add('active', 'sidebar-link');
+        }
+
+        function calcPrice() {
+            const rate = document.getElementById('srv').value;
+            const q = document.getElementById('qty').value;
+            let total = (q / 1000) * rate;
+            if(q >= 10000 && rate == 50) total = 250; 
+            document.getElementById('charge').innerText = total.toFixed(2);
+        }
+
+        function placeOrder() {
+            const charge = parseFloat(document.getElementById('charge').innerText);
+            if(charge <= 0 || !document.getElementById('link').value) return;
+            if(charge > balance) return Swal.fire('Low Balance', 'Add cash first', 'error');
+
+            balance -= charge;
+            orders++;
+            updateUI();
+            playSound('money');
+            
+            const table = document.getElementById('historyTable');
+            const empty = document.getElementById('empty-row');
+            if(empty) empty.remove();
+
+            table.insertAdjacentHTML('afterbegin', `
+                <tr class="border-t border-white/5">
+                    <td class="p-4 font-bold text-gray-500">#BP${8000+orders}</td>
+                    <td class="p-4">${document.getElementById('qty').value} Subs</td>
+                    <td class="p-4 text-blue-400 font-bold">₹${charge.toFixed(2)}</td>
+                    <td class="p-4"><span class="bg-blue-500/10 text-blue-400 px-3 py-1 rounded-full text-[10px] font-bold uppercase">Processing</span></td>
+                </tr>
+            `);
+
+            Swal.fire({ icon: 'success', title: 'Order Placed', background: '#050811', color: '#fff' });
+        }
+
+        function handleAdminLogin() {
+            playSound('click');
+            Swal.fire({
+                title: 'Admin Password',
+                input: 'password',
+                background: '#050811',
+                color: '#fff',
+                confirmButtonText: 'Unlock',
+                confirmButtonColor: '#ef4444'
+            }).then((res) => {
+                if(res.value === "100410") {
+                    playSound('unlock');
+                    showTab('admin-panel');
+                } else if(res.value) {
+                    Swal.fire('Error', 'Wrong Password', 'error');
+                }
+            });
+        }
+
+        function adminActionAdd() {
+            const amt = parseFloat(document.getElementById('admAmount').value);
+            if(!amt) return;
+            balance += amt;
+            updateUI();
+            playSound('money');
+            Swal.fire('Success', `₹${amt} added to user account`, 'success');
+            document.getElementById('admAmount').value = '';
+        }
+
+        function userDeposit() {
+            const amt = parseFloat(document.getElementById('depositAmt').value);
+            if(!amt) return;
+            balance += amt;
+            updateUI();
+            playSound('money');
+            Swal.fire('Deposit Success', 'Balance updated', 'success');
+            document.getElementById('depositAmt').value = '';
+        }
+
+        function updateUI() {
+            document.getElementById('userBal').innerText = balance.toFixed(2);
+        }
+    </script>
+</body>
+</html>
